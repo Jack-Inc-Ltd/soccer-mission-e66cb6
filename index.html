@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>⚽ サッカー・ミッション・パスポート（双子版）</title>
+<!-- PWA / アプリ化メタ -->
+<meta name="theme-color" content="#1e8449">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="サッカーミッション">
+<meta name="application-name" content="サッカーミッション">
+<style>
+  :root{
+    --green:#2ecc71; --green-dark:#27ae60; --green-deep:#1e8449;
+    --blue:#3498db;  --blue-deep:#1f6fa8;
+    --pitch:#0e2a1f; --paper:#f4f7f5; --ink:#16241d; --muted:#7c8a82;
+    --orange:#e67e22; --orange-dark:#cf6611;
+    --line:#dfe7e2; --gold:#f5c542;
+    --shadow:0 8px 22px rgba(14,42,31,.16);
+    --radius:18px;
+
+    /* current player accent — switched by JS */
+    --accent:#2ecc71; --accent-deep:#1e8449;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(circle at 20% -10%,#1d4a37 0,transparent 45%),
+               radial-gradient(circle at 90% 0%,#18402f 0,transparent 40%),var(--pitch);
+    color:var(--ink); min-height:100vh; padding:16px;
+  }
+  .wrap{max-width:920px;margin:0 auto;}
+
+  /* ===== Parent bar ===== */
+  .parentbar{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    color:#bfe9cf;font-size:12px;font-weight:700;margin-bottom:10px;
+  }
+  .parentbar .tag{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);
+    padding:5px 11px;border-radius:999px;}
+
+  /* ===== Player switch ===== */
+  .switch{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+  .pcard{
+    border:none;cursor:pointer;border-radius:var(--radius);padding:14px;
+    display:flex;align-items:center;gap:12px;box-shadow:var(--shadow);
+    background:#fff;color:var(--ink);text-align:left;
+    border:4px solid transparent;transition:transform .12s ease,border-color .2s ease,filter .2s;
+    position:relative;overflow:hidden;
+  }
+  .pcard:active{transform:scale(.98);}
+  .pcard .av{flex:none;width:58px;height:58px;border-radius:50%;overflow:hidden;
+    box-shadow:0 3px 8px rgba(0,0,0,.2);}
+  .pcard .nm{font-size:20px;font-weight:900;line-height:1.1;}
+  .pcard .ruby{font-size:12px;color:var(--muted);font-weight:700;}
+  .pcard .mini{margin-left:auto;text-align:right;font-weight:900;font-size:13px;}
+  .pcard .mini b{font-size:22px;}
+  .pcard.haru.active{border-color:var(--green-deep);background:linear-gradient(135deg,#eafaf0,#d6f5e3);}
+  .pcard.riku.active{border-color:var(--blue-deep);background:linear-gradient(135deg,#e9f4fc,#d4ebfa);}
+  .pcard:not(.active){filter:grayscale(.35) opacity(.9);}
+  .pcard .crown{position:absolute;top:8px;right:10px;font-size:18px;display:none;}
+  .pcard.active .crown{display:block;}
+
+  /* ===== Manga hero ===== */
+  .hero{
+    border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);
+    position:relative;background:#0c1f17;margin-bottom:14px;
+  }
+  .hero svg{display:block;width:100%;height:auto;}
+  .hero .cap{
+    position:absolute;left:16px;bottom:14px;color:#fff;z-index:3;
+    text-shadow:0 2px 8px rgba(0,0,0,.6);
+  }
+  .hero .cap h1{margin:0;font-size:clamp(20px,4.6vw,30px);font-weight:900;letter-spacing:.5px;}
+  .hero .cap .sub{font-size:clamp(12px,2.6vw,15px);font-weight:800;opacity:.95;}
+  .hero .datebar{position:absolute;top:12px;left:12px;display:flex;gap:8px;flex-wrap:wrap;z-index:3;}
+  .hero .pill{background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.35);
+    padding:5px 11px;border-radius:999px;font-size:12px;font-weight:800;}
+
+  /* ===== Gold rules ===== */
+  .rules{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0;}
+  .rule{background:#fff;border-radius:14px;padding:12px;box-shadow:var(--shadow);
+    border-left:6px solid var(--gold);display:flex;gap:9px;align-items:flex-start;}
+  .rule .ic{font-size:22px;line-height:1;}
+  .rule .t{font-weight:900;font-size:13px;color:var(--accent-deep);}
+  .rule .d{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.35;font-weight:600;}
+
+  /* ===== Panels ===== */
+  .panel{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px;margin-bottom:14px;}
+  .panel h2{margin:0 0 12px;font-size:15px;font-weight:900;color:var(--accent-deep);
+    display:flex;align-items:center;gap:8px;}
+
+  .meter-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .meter{flex:1;min-width:180px;height:26px;border-radius:999px;background:var(--line);overflow:hidden;position:relative;}
+  .meter .fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent-deep));
+    border-radius:999px;transition:width .5s cubic-bezier(.2,.9,.3,1);}
+  .meter .lbl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:900;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.3);}
+  .score{font-size:26px;font-weight:900;color:var(--accent-deep);white-space:nowrap;}
+  .score small{font-size:13px;color:var(--muted);font-weight:700;}
+
+  .pass-badge{margin-top:12px;display:none;align-items:center;gap:12px;
+    background:linear-gradient(135deg,var(--gold),#e8a200);color:#3a2a00;
+    border-radius:14px;padding:12px 16px;font-weight:900;animation:pop .4s ease;}
+  .pass-badge.show{display:flex;}
+  .pass-badge .big{font-size:30px;}
+  @keyframes pop{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}
+
+  /* ===== Missions ===== */
+  .missions{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .mission{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;
+    border:3px solid transparent;cursor:pointer;user-select:none;position:relative;overflow:hidden;
+    transition:transform .12s ease,border-color .25s ease,background .25s ease;}
+  .mission:active{transform:scale(.98);}
+  .mission .top{display:flex;align-items:center;gap:12px;}
+  .mission .emoji{width:52px;height:52px;flex:none;border-radius:14px;background:var(--paper);
+    display:flex;align-items:center;justify-content:center;font-size:28px;}
+  .mission .jp{font-size:18px;font-weight:900;color:var(--ink);}
+  .mission .en{font-size:12px;font-weight:700;color:var(--muted);margin-top:2px;line-height:1.3;}
+  .checkbox{margin-left:auto;flex:none;width:40px;height:40px;border-radius:12px;border:3px solid var(--line);
+    background:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;color:transparent;transition:all .2s ease;}
+  .mission.done{border-color:var(--accent-deep);background:linear-gradient(135deg,#f0fbf4,#dff7e9);}
+  .mission.done .checkbox{background:var(--accent-deep);border-color:var(--accent-deep);color:#fff;}
+  .mission.done .jp{color:var(--accent-deep);}
+  .stamp{position:absolute;top:50%;right:16px;transform:translateY(-50%) rotate(-14deg) scale(0);
+    font-size:58px;opacity:0;pointer-events:none;
+    transition:transform .35s cubic-bezier(.2,1.4,.4,1),opacity .25s;}
+  .mission.done .stamp{transform:translateY(-50%) rotate(-14deg) scale(1);opacity:.16;}
+  .mission.critical{border-left:8px solid var(--orange);}
+  .mission.critical.done{border-left-color:var(--accent-deep);}
+  .tag-crit{display:inline-block;margin-top:8px;background:var(--orange);color:#fff;font-size:11px;
+    font-weight:900;padding:3px 9px;border-radius:999px;letter-spacing:.4px;}
+
+  /* ===== Streak grid ===== */
+  .streak-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;}
+  .day{aspect-ratio:1/1;border-radius:12px;background:var(--paper);border:2px solid var(--line);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;color:var(--muted);font-size:12px;}
+  .day .dn{font-size:11px;} .day .st{font-size:20px;line-height:1;margin-top:2px;}
+  .day.done{background:linear-gradient(135deg,var(--accent),var(--accent-deep));border-color:var(--accent-deep);color:#fff;}
+  .day.today{outline:3px solid var(--orange);outline-offset:1px;}
+
+  /* ===== Controls ===== */
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 6px;}
+  button.btn{flex:1;min-width:150px;border:none;border-radius:14px;padding:15px;font-size:15px;
+    font-weight:900;cursor:pointer;box-shadow:var(--shadow);transition:transform .1s ease,filter .15s ease;}
+  button.btn:active{transform:translateY(2px);}
+  .btn-reset{background:var(--orange);color:#fff;}
+  .btn-print{background:#fff;color:var(--accent-deep);border:3px solid var(--accent);}
+  .btn-clear{background:transparent;color:#cdd8d1;border:2px solid rgba(255,255,255,.25);font-weight:700;box-shadow:none;}
+
+  .footnote{text-align:center;color:#9fb3a8;font-size:12px;font-weight:600;margin:16px 0 4px;}
+
+  /* ===== Install bar ===== */
+  .installbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    background:linear-gradient(135deg,var(--gold),#e8a200);color:#3a2a00;
+    border-radius:14px;padding:11px 14px;margin-bottom:12px;box-shadow:var(--shadow);
+    font-weight:900;font-size:13px;}
+  .installbar .ibtn{margin-left:auto;border:none;cursor:pointer;background:#16241d;color:#fff;
+    font-weight:900;font-size:13px;padding:9px 16px;border-radius:999px;box-shadow:0 3px 8px rgba(0,0,0,.2);}
+  .installbar .ibtn:active{transform:translateY(1px);}
+  .installbar .ix{margin-left:auto;border:none;cursor:pointer;background:transparent;color:#3a2a00;
+    font-weight:900;font-size:16px;padding:4px 6px;line-height:1;}
+
+  /* ===== Overview (both twins) ===== */
+  .ov{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .ov .c{border-radius:14px;padding:12px;background:var(--paper);border:2px solid var(--line);}
+  .ov .c.haru{border-color:var(--green);} .ov .c.riku{border-color:var(--blue);}
+  .ov .c .h{font-weight:900;display:flex;align-items:center;gap:8px;font-size:15px;}
+  .ov .c .h .dot{width:12px;height:12px;border-radius:50%;}
+  .ov .c.haru .dot{background:var(--green);} .ov .c.riku .dot{background:var(--blue);}
+  .ov .c .big{font-size:24px;font-weight:900;margin-top:6px;}
+  .ov .c .meta{font-size:12px;color:var(--muted);font-weight:700;margin-top:2px;}
+
+  /* ===== Toast / GOAL overlay ===== */
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);
+    background:var(--accent-deep);color:#fff;padding:14px 22px;border-radius:999px;font-weight:900;font-size:15px;
+    box-shadow:0 10px 30px rgba(0,0,0,.3);transition:transform .35s cubic-bezier(.2,1.3,.4,1);z-index:50;
+    display:flex;align-items:center;gap:8px;}
+  .toast.show{transform:translateX(-50%) translateY(0);}
+
+  .goal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;
+    background:rgba(8,20,14,.78);}
+  .goal.show{display:flex;animation:fadein .2s ease;}
+  @keyframes fadein{from{opacity:0}to{opacity:1}}
+  .goal svg{width:min(92vw,560px);height:auto;}
+
+  /* ===== Responsive ===== */
+  @media (max-width:680px){
+    .rules{grid-template-columns:1fr;}
+    .missions{grid-template-columns:1fr;}
+  }
+
+  /* ===== Print A4 ===== */
+  @media print{
+    @page{size:A4 portrait;margin:12mm;}
+    body{background:#fff;padding:0;color:#000;}
+    .switch,.controls,.toast,.btn-clear,.goal,.parentbar{display:none !important;}
+    .hero{border:3px solid #000;box-shadow:none;}
+    .hero svg{filter:grayscale(1);}
+    .panel,.mission,.rule,.ov .c{box-shadow:none;border:1.5px solid #000;break-inside:avoid;}
+    .pill{background:#fff !important;color:#000;border:1px solid #000;}
+    .meter{border:1px solid #000;} .meter .fill{background:#bbb !important;}
+    .checkbox{border:2px solid #000;color:#000;background:#fff;}
+    .mission.done{background:#fff;} .mission .stamp{display:none;}
+    .day{border:1px solid #000;} .day.done{background:#eee;color:#000;}
+    .missions{grid-template-columns:1fr 1fr;} .rules{grid-template-columns:repeat(3,1fr);}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- インストール案内（アプリ化） -->
+  <div class="installbar" id="installBar" style="display:none">
+    <span id="installMsg">📲 ホーム画面に追加してアプリとして使えます</span>
+    <button class="ibtn" id="installBtn" style="display:none">インストール</button>
+    <button class="ix" id="installClose" title="閉じる">✕</button>
+  </div>
+
+  <!-- 保護者バー -->
+  <div class="parentbar">
+    <span class="tag">👩‍👦‍👦 保護者モード（お母さんが操作）</span>
+    <span class="tag">📣 報告を受けたらチェック＝スタンプ</span>
+    <span class="tag" id="dateTag">—</span>
+  </div>
+
+  <!-- プレイヤー切替（双子） -->
+  <div class="switch">
+    <button class="pcard haru active" data-player="haru">
+      <span class="crown">👑</span>
+      <span class="av" id="avHaru"></span>
+      <span>
+        <span class="nm">晴琉</span><br>
+        <span class="ruby">ハル / HARU</span>
+      </span>
+      <span class="mini"><b id="miniHaru">0</b>/4<br><span id="streakMiniHaru" style="color:var(--muted)">🔥0</span></span>
+    </button>
+    <button class="pcard riku" data-player="riku">
+      <span class="crown">👑</span>
+      <span class="av" id="avRiku"></span>
+      <span>
+        <span class="nm">理玖</span><br>
+        <span class="ruby">リク / RIKU</span>
+      </span>
+      <span class="mini"><b id="miniRiku">0</b>/4<br><span id="streakMiniRiku" style="color:var(--muted)">🔥0</span></span>
+    </button>
+  </div>
+
+  <!-- マンガ風ヒーロー -->
+  <div class="hero">
+    <div class="datebar">
+      <span class="pill" id="dateLabel">—</span>
+      <span class="pill">🔥連続 <span id="streakNum">0</span>日</span>
+      <span class="pill">⭐今週 <span id="weekStamps">0</span></span>
+    </div>
+    <div id="heroArt"></div>
+    <div class="cap">
+      <h1 id="heroName">⚽ 晴琉のミッション</h1>
+      <div class="sub">Soccer Mission Passport — Road to the Club Team 🏆</div>
+    </div>
+  </div>
+
+  <!-- ゴールドルール -->
+  <section class="rules">
+    <div class="rule"><div class="ic">📣</div><div><div class="t">ダイレクト報告</div><div class="d">ウソ報告なし。正直に報告してスタンプGET。</div></div></div>
+    <div class="rule"><div class="ic">💪</div><div><div class="t">言い訳なし</div><div class="d">次にできることに集中しよう。</div></div></div>
+    <div class="rule"><div class="ic">🔁</div><div><div class="t">継続 ＞ 完璧</div><div class="d">毎日100点じゃなくてOK。週の目標で連続を守れ。</div></div></div>
+  </section>
+
+  <!-- 進捗 -->
+  <section class="panel">
+    <h2>📊 今日のミッション進捗</h2>
+    <div class="meter-row">
+      <div class="meter"><div class="fill" id="fill"></div><div class="lbl" id="meterLbl">0 / 4</div></div>
+      <div class="score"><span id="scoreNum">0</span><small> / 4 ⭐</small></div>
+    </div>
+    <div class="pass-badge" id="passBadge">
+      <span class="big">🎟️</span>
+      <div>WEEKLY SOCCER PASS 解除！<br><span style="font-weight:700;font-size:13px;">今週の目標達成 — キャンプ＆試合エントリーOK!</span></div>
+    </div>
+  </section>
+
+  <!-- ミッション -->
+  <section class="missions" id="missions">
+    <div class="mission" data-key="homework">
+      <div class="top"><div class="emoji">📚</div>
+        <div><div class="jp">宿題</div><div class="en">Today's Quest — 終わらせて親に見せる</div></div>
+        <div class="checkbox">✓</div></div><span class="stamp">⚽</span></div>
+
+    <div class="mission" data-key="cleanup">
+      <div class="top"><div class="emoji">🧹</div>
+        <div><div class="jp">片付け</div><div class="en">Base Maintenance — 物を元の場所へ</div></div>
+        <div class="checkbox">✓</div></div><span class="stamp">⚽</span></div>
+
+    <div class="mission" data-key="schoolprep">
+      <div class="top"><div class="emoji">🎒</div>
+        <div><div class="jp">学校の準備</div><div class="en">Gear Check — 明日の支度をする</div></div>
+        <div class="checkbox">✓</div></div><span class="stamp">⚽</span></div>
+
+    <div class="mission critical" data-key="time">
+      <div class="top"><div class="emoji">⏰</div>
+        <div><div class="jp">時間を守る</div><div class="en">Kick-off — 起きる＆家を出る時間を守る</div>
+          <span class="tag-crit">⚠ 最重要 / CRITICAL</span></div>
+        <div class="checkbox">✓</div></div><span class="stamp">⚽</span></div>
+  </section>
+
+  <!-- 週間スタンプ -->
+  <section class="panel">
+    <h2>🗓️ 今週のスタンプカード</h2>
+    <div class="streak-grid" id="streakGrid"></div>
+    <div class="footnote" style="text-align:left;margin-top:10px;">
+      週に <b>5日</b> 全ミッションをクリアで <b>🎟️ Weekly Soccer Pass</b> 解除！
+    </div>
+  </section>
+
+  <!-- 双子まとめ（母親が一目で確認） -->
+  <section class="panel">
+    <h2>👀 ふたりの今日（保護者チェック用）</h2>
+    <div class="ov">
+      <div class="c haru">
+        <div class="h"><span class="dot"></span>晴琉 ハル</div>
+        <div class="big"><span id="ovHaru">0</span>/4 ⭐</div>
+        <div class="meta">🔥連続 <span id="ovStreakHaru">0</span>日 ・ ⭐今週 <span id="ovWeekHaru">0</span></div>
+      </div>
+      <div class="c riku">
+        <div class="h"><span class="dot"></span>理玖 リク</div>
+        <div class="big"><span id="ovRiku">0</span>/4 ⭐</div>
+        <div class="meta">🔥連続 <span id="ovStreakRiku">0</span>日 ・ ⭐今週 <span id="ovWeekRiku">0</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 操作 -->
+  <div class="controls">
+    <button class="btn btn-reset" id="resetBtn">🌙 明日へリセット（表示中の子）</button>
+    <button class="btn btn-print" id="printBtn">🖨️ 印刷 / Print A4</button>
+  </div>
+  <div class="controls">
+    <button class="btn btn-clear" id="clearBtn">⚙ この子の記録を全消去</button>
+  </div>
+
+  <div class="footnote">進捗はこの端末に自動保存されます（晴琉・理玖それぞれ別管理）。</div>
+</div>
+
+<div class="toast" id="toast">⚽ ナイス！スタンプGET!</div>
+
+<!-- GOAL!! マンガ演出オーバーレイ -->
+<div class="goal" id="goalOverlay">
+  <svg viewBox="0 0 560 360" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="gburst" cx="50%" cy="50%" r="60%">
+        <stop offset="0%" stop-color="#fff8e1"/><stop offset="55%" stop-color="var(--accent)"/>
+        <stop offset="100%" stop-color="var(--accent-deep)"/>
+      </radialGradient>
+    </defs>
+    <!-- 集中線 -->
+    <g stroke="#fff" stroke-width="3" opacity=".7">
+      <!-- generated via many lines -->
+      <g id="speedLines"></g>
+    </g>
+    <circle cx="280" cy="180" r="120" fill="url(#gburst)"/>
+    <!-- ハーフトーン -->
+    <g fill="#fff" opacity=".25">
+      <circle cx="200" cy="110" r="6"/><circle cx="360" cy="110" r="6"/>
+      <circle cx="180" cy="250" r="6"/><circle cx="380" cy="250" r="6"/>
+      <circle cx="280" cy="70" r="5"/><circle cx="280" cy="300" r="5"/>
+    </g>
+    <text x="280" y="165" text-anchor="middle" font-family="Arial Black,Arial,sans-serif"
+      font-size="78" font-weight="900" fill="#fff" stroke="#16241d" stroke-width="4"
+      paint-order="stroke" transform="rotate(-6 280 165)">GOAL!!</text>
+    <text x="280" y="225" text-anchor="middle" font-family="'Hiragino Kaku Gothic ProN',sans-serif"
+      font-size="30" font-weight="900" fill="#16241d">全ミッション達成 ⚽</text>
+    <text x="280" y="270" text-anchor="middle" font-family="'Hiragino Kaku Gothic ProN',sans-serif"
+      font-size="20" font-weight="900" fill="#16241d" id="goalSub">よくやった、ハル！</text>
+  </svg>
+</div>
+
+<!-- ===== PWA / アプリ化 ===== -->
+<script>
+(function(){
+  "use strict";
+
+  // --- アイコンを実行時に生成（追加ファイル不要） ---
+  function roundRect(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);
+    x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+  function pentagon(x,cx,cy,r,rot){x.beginPath();for(var i=0;i<5;i++){var a=rot+i*Math.PI*2/5;
+    var px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r;i?x.lineTo(px,py):x.moveTo(px,py);}x.closePath();}
+  function makeIcon(size){
+    var c=document.createElement("canvas");c.width=c.height=size;var x=c.getContext("2d");
+    var g=x.createLinearGradient(0,0,0,size);g.addColorStop(0,"#2ecc71");g.addColorStop(1,"#1e8449");
+    roundRect(x,0,0,size,size,size*0.22);x.fillStyle=g;x.fill();
+    // ピッチの弧
+    x.strokeStyle="rgba(255,255,255,.22)";x.lineWidth=size*0.022;
+    x.beginPath();x.arc(size*0.5,size*1.18,size*0.55,Math.PI,Math.PI*2);x.stroke();
+    // サッカーボール
+    var cx=size*0.5,cy=size*0.45,br=size*0.27;
+    x.beginPath();x.arc(cx,cy,br,0,Math.PI*2);x.fillStyle="#fff";x.fill();
+    x.lineWidth=size*0.022;x.strokeStyle="#16241d";x.stroke();
+    x.fillStyle="#16241d";
+    pentagon(x,cx,cy,br*0.42,-Math.PI/2);x.fill();
+    for(var i=0;i<5;i++){var a=-Math.PI/2+i*Math.PI*2/5;
+      pentagon(x,cx+Math.cos(a)*br*0.74,cy+Math.sin(a)*br*0.74,br*0.18,a);x.fill();}
+    // 文字
+    x.fillStyle="#fff";x.textAlign="center";x.font="900 "+(size*0.13)+"px 'Hiragino Kaku Gothic ProN',sans-serif";
+    x.fillText("MISSION",cx,size*0.88);
+    return c.toDataURL("image/png");
+  }
+
+  var icon180=makeIcon(180), icon192=makeIcon(192), icon512=makeIcon(512);
+
+  // apple-touch-icon / favicon
+  function addLink(rel,href,extra){var l=document.createElement("link");l.rel=rel;l.href=href;
+    if(extra)for(var k in extra)l.setAttribute(k,extra[k]);document.head.appendChild(l);}
+  addLink("apple-touch-icon",icon180);
+  addLink("icon",icon192,{sizes:"192x192",type:"image/png"});
+
+  // manifest（Blobで埋め込み）
+  var manifest={
+    name:"サッカー・ミッション・パスポート",
+    short_name:"サッカーミッション",
+    description:"双子のための、サッカーで例えた毎日のミッション・チェックリスト",
+    start_url:".", scope:".", display:"standalone", orientation:"portrait",
+    background_color:"#0e2a1f", theme_color:"#1e8449", lang:"ja",
+    icons:[
+      {src:icon192,sizes:"192x192",type:"image/png",purpose:"any maskable"},
+      {src:icon512,sizes:"512x512",type:"image/png",purpose:"any maskable"}
+    ]
+  };
+  try{
+    var blob=new Blob([JSON.stringify(manifest)],{type:"application/manifest+json"});
+    addLink("manifest",URL.createObjectURL(blob));
+  }catch(e){}
+
+  // --- インストール案内 ---
+  var bar=document.getElementById("installBar"),
+      btn=document.getElementById("installBtn"),
+      msg=document.getElementById("installMsg"),
+      closeBtn=document.getElementById("installClose");
+
+  var standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  var dismissed = localStorage.getItem("smp_install_dismissed")==="1";
+  var ua = navigator.userAgent.toLowerCase();
+  var isIOS = /iphone|ipad|ipod/.test(ua) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+
+  function showBar(text,showBtn){ if(standalone||dismissed)return;
+    msg.textContent=text; btn.style.display=showBtn?"":"none"; bar.style.display="flex"; }
+
+  // Chrome/Edge/Android：ワンタップ・インストール
+  var deferred=null;
+  window.addEventListener("beforeinstallprompt",function(e){
+    e.preventDefault(); deferred=e; showBar("📲 このページをアプリとしてインストールできます",true);
+  });
+  btn.addEventListener("click",function(){
+    if(!deferred)return;
+    deferred.prompt();
+    deferred.userChoice.finally(function(){ deferred=null; bar.style.display="none"; });
+  });
+  window.addEventListener("appinstalled",function(){ bar.style.display="none"; });
+
+  // iPad / iPhone（Safari）：手動の追加手順を案内
+  if(isIOS && !standalone && !dismissed){
+    showBar("📲 共有ボタン →「ホーム画面に追加」でアプリになります",false);
+  }
+
+  closeBtn.addEventListener("click",function(){
+    bar.style.display="none"; localStorage.setItem("smp_install_dismissed","1");
+  });
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ===== players ===== */
+  var PLAYERS = {
+    haru:{name:"晴琉", ruby:"ハル", accent:"#2ecc71", deep:"#1e8449", num:"72"},
+    riku:{name:"理玖", ruby:"リク", accent:"#3498db", deep:"#1f6fa8", num:"73"}
+  };
+  var current = localStorage.getItem("smp_current") || "haru";
+  if(!PLAYERS[current]) current="haru";
+
+  var KEYS=["homework","cleanup","schoolprep","time"];
+  var TOTAL=KEYS.length, WEEKLY_TARGET=5;
+  var DAY_NAMES=["日","月","火","水","木","金","土"];
+
+  function storeKey(p){ return "soccerMissionPassport_twins_"+p; }
+  function todayKey(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+
+  function loadP(p){
+    var s; try{ s=JSON.parse(localStorage.getItem(storeKey(p))); }catch(e){}
+    s=s||{};
+    if(!s.days)s.days={}; if(!s.streak)s.streak=0; if(!s.lastComplete)s.lastComplete=null;
+    var tk=todayKey(); if(!s.days[tk])s.days[tk]={tasks:{},complete:false};
+    return s;
+  }
+  function saveP(p,s){ try{ localStorage.setItem(storeKey(p),JSON.stringify(s)); }catch(e){} }
+
+  var data={ haru:loadP("haru"), riku:loadP("riku") };
+
+  /* ===== manga avatar (SVG) ===== */
+  function avatar(accent,deep,num){
+    return '<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">'
+      +'<rect width="60" height="60" fill="'+deep+'"/>'
+      +'<g opacity=".25" stroke="#fff" stroke-width="2">'
+      +'<line x1="30" y1="30" x2="0" y2="6"/><line x1="30" y1="30" x2="60" y2="6"/>'
+      +'<line x1="30" y1="30" x2="6" y2="60"/><line x1="30" y1="30" x2="54" y2="60"/></g>'
+      +'<circle cx="30" cy="24" r="11" fill="#ffe0bd" stroke="#16241d" stroke-width="1.5"/>' // face
+      +'<path d="M18 22 q12 -16 24 0 q-4 -10 -12 -10 q-8 0 -12 10z" fill="#2b2b2b"/>'        // hair
+      +'<circle cx="26" cy="24" r="1.6" fill="#16241d"/><circle cx="34" cy="24" r="1.6" fill="#16241d"/>'
+      +'<path d="M26 29 q4 3 8 0" stroke="#16241d" stroke-width="1.4" fill="none" stroke-linecap="round"/>'
+      +'<path d="M16 60 q0 -16 14 -16 q14 0 14 16z" fill="'+accent+'" stroke="#16241d" stroke-width="1.5"/>' // jersey
+      +'<text x="30" y="56" text-anchor="middle" font-family="Arial Black,Arial" font-size="11" font-weight="900" fill="#fff">'+num+'</text>'
+      +'</svg>';
+  }
+
+  /* ===== manga hero scene (SVG) ===== */
+  function heroArt(accent,deep,num,name){
+    var lines='';
+    for(var i=0;i<40;i++){
+      var a=i*(Math.PI*2/40), x1=420+Math.cos(a)*70, y1=120+Math.sin(a)*70,
+          x2=420+Math.cos(a)*260, y2=120+Math.sin(a)*260;
+      lines+='<line x1="'+x1.toFixed(0)+'" y1="'+y1.toFixed(0)+'" x2="'+x2.toFixed(0)+'" y2="'+y2.toFixed(0)+'" stroke="#0a1a12" stroke-width="'+(i%2?3:6)+'" opacity=".18"/>';
+    }
+    var halftone='';
+    for(var r=0;r<7;r++)for(var c=0;c<14;c++){
+      halftone+='<circle cx="'+(c*46+10)+'" cy="'+(r*30+8)+'" r="'+(2+((r+c)%3))+'" fill="#fff" opacity=".06"/>';
+    }
+    return '<svg viewBox="0 0 800 260" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">'
+      +'<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">'
+      +'<stop offset="0%" stop-color="'+deep+'"/><stop offset="100%" stop-color="#0c1f17"/></linearGradient>'
+      +'<radialGradient id="spot" cx="55%" cy="40%" r="55%">'
+      +'<stop offset="0%" stop-color="'+accent+'" stop-opacity=".55"/><stop offset="100%" stop-color="'+accent+'" stop-opacity="0"/></radialGradient></defs>'
+      +'<rect width="800" height="260" fill="url(#sky)"/>'+halftone
+      +'<rect width="800" height="260" fill="url(#spot)"/>'
+      +'<g>'+lines+'</g>'
+      // pitch lines
+      +'<path d="M0 215 H800 M120 260 L260 215 M680 260 L540 215" stroke="#ffffff" stroke-width="2" opacity=".25" fill="none"/>'
+      // dynamic player kicking
+      +'<g transform="translate(360,30)">'
+      // motion streaks behind
+      +'<g stroke="'+accent+'" stroke-width="7" opacity=".5" stroke-linecap="round">'
+      +'<line x1="-40" y1="120" x2="60" y2="120"/><line x1="-30" y1="150" x2="70" y2="150"/><line x1="-20" y1="90" x2="50" y2="90"/></g>'
+      // leg/body silhouette
+      +'<path d="M150 40 q14 -14 30 -4 q10 8 2 22 l-10 14 18 40 -4 50 -16 2 -12 -44 -26 30 22 44 -14 6 -34 -50 q-6 -12 4 -22 l36 -34 z" fill="#0a1a12" stroke="#fff" stroke-width="2"/>'
+      // jersey
+      +'<path d="M150 60 q22 -10 40 6 l-6 40 q-18 8 -34 0 z" fill="'+accent+'" stroke="#fff" stroke-width="2"/>'
+      +'<text x="168" y="96" text-anchor="middle" font-family="Arial Black,Arial" font-size="22" font-weight="900" fill="#fff">'+num+'</text>'
+      // kicking ball with speed
+      +'<g transform="translate(70,170)"><circle r="26" fill="#fff" stroke="#16241d" stroke-width="3"/>'
+      +'<path d="M0 -26 l8 16 -8 12 -8 -12 z" fill="#16241d"/>'
+      +'<path d="M-26 -4 l16 6 6 14 -16 6 z" fill="#16241d" transform="rotate(60)"/>'
+      +'<path d="M-26 -4 l16 6 6 14 -16 6 z" fill="#16241d" transform="rotate(180)"/>'
+      +'<path d="M-26 -4 l16 6 6 14 -16 6 z" fill="#16241d" transform="rotate(300)"/></g>'
+      +'<text x="40" y="40" font-family="Arial Black,Arial" font-size="30" font-weight="900" fill="#fff" stroke="#16241d" stroke-width="3" paint-order="stroke" transform="rotate(-12 40 40)">DON!!</text>'
+      +'</g>'
+      +'</svg>';
+  }
+
+  function buildSpeedLines(){
+    var g=document.getElementById("speedLines"); if(!g)return; g.innerHTML="";
+    for(var i=0;i<48;i++){
+      var a=i*(Math.PI*2/48), x1=280+Math.cos(a)*120,y1=180+Math.sin(a)*120,
+          x2=280+Math.cos(a)*420,y2=180+Math.sin(a)*420,
+          l=document.createElementNS("http://www.w3.org/2000/svg","line");
+      l.setAttribute("x1",x1);l.setAttribute("y1",y1);l.setAttribute("x2",x2);l.setAttribute("y2",y2);
+      g.appendChild(l);
+    }
+  }
+
+  /* ===== DOM refs ===== */
+  var missions=document.querySelectorAll(".mission");
+  var fill=document.getElementById("fill"), meterLbl=document.getElementById("meterLbl"),
+      scoreNum=document.getElementById("scoreNum"), passBadge=document.getElementById("passBadge"),
+      streakGrid=document.getElementById("streakGrid"), streakNum=document.getElementById("streakNum"),
+      weekStamps=document.getElementById("weekStamps"), toast=document.getElementById("toast"),
+      heroName=document.getElementById("heroName"), goalOverlay=document.getElementById("goalOverlay"),
+      goalSub=document.getElementById("goalSub");
+
+  /* ===== helpers ===== */
+  function S(){ return data[current]; }
+  function todayRec(){ return S().days[todayKey()]; }
+  function countDone(p){var s=data[p],t=s.days[todayKey()].tasks,c=0;KEYS.forEach(function(k){if(t[k])c++;});return c;}
+
+  function perfectWeek(p){
+    var s=data[p],d=new Date(),day=(d.getDay()+6)%7,
+        mon=new Date(d);mon.setDate(d.getDate()-day);mon.setHours(0,0,0,0);
+    var sun=new Date(mon);sun.setDate(mon.getDate()+6);sun.setHours(23,59,59,999);
+    var n=0;Object.keys(s.days).forEach(function(k){var pa=k.split("-"),dt=new Date(pa[0],pa[1]-1,pa[2]);
+      if(dt>=mon&&dt<=sun&&s.days[k].complete)n++;});return n;
+  }
+
+  function showToast(m){toast.textContent=m;toast.classList.add("show");
+    clearTimeout(showToast._t);showToast._t=setTimeout(function(){toast.classList.remove("show");},1800);}
+
+  function confetti(){
+    var b=["⚽","🏆","⭐","🔥","🎉"];
+    for(var i=0;i<22;i++){(function(i){
+      var s=document.createElement("div");s.textContent=b[i%b.length];
+      s.style.cssText="position:fixed;left:"+(50+(Math.random()*40-20))+"%;top:42%;font-size:"+(18+Math.random()*24)+"px;z-index:90;pointer-events:none;transition:transform 1.2s ease,opacity 1.2s ease;";
+      document.body.appendChild(s);
+      requestAnimationFrame(function(){s.style.transform="translate("+(Math.random()*300-150)+"px,"+(Math.random()*-300-60)+"px) rotate("+(Math.random()*360)+"deg)";s.style.opacity="0";});
+      setTimeout(function(){s.remove();},1300);
+    })(i);}
+  }
+
+  function showGoal(){
+    goalSub.textContent="よくやった、"+PLAYERS[current].ruby+"！";
+    goalOverlay.classList.add("show"); confetti();
+    clearTimeout(showGoal._t);
+    showGoal._t=setTimeout(function(){goalOverlay.classList.remove("show");},2600);
+  }
+  goalOverlay.addEventListener("click",function(){goalOverlay.classList.remove("show");});
+
+  /* ===== render ===== */
+  function applyAccent(){
+    var p=PLAYERS[current];
+    document.documentElement.style.setProperty("--accent",p.accent);
+    document.documentElement.style.setProperty("--accent-deep",p.deep);
+  }
+
+  function renderHero(){
+    var p=PLAYERS[current];
+    document.getElementById("heroArt").innerHTML=heroArt(p.accent,p.deep,p.num,p.name);
+    heroName.textContent="⚽ "+p.name+"（"+p.ruby+"）のミッション";
+  }
+
+  function renderSwitch(){
+    document.querySelectorAll(".pcard").forEach(function(b){
+      b.classList.toggle("active", b.getAttribute("data-player")===current);
+    });
+    document.getElementById("avHaru").innerHTML=avatar(PLAYERS.haru.accent,PLAYERS.haru.deep,PLAYERS.haru.num);
+    document.getElementById("avRiku").innerHTML=avatar(PLAYERS.riku.accent,PLAYERS.riku.deep,PLAYERS.riku.num);
+    document.getElementById("miniHaru").textContent=countDone("haru");
+    document.getElementById("miniRiku").textContent=countDone("riku");
+    document.getElementById("streakMiniHaru").textContent="🔥"+(data.haru.streak||0);
+    document.getElementById("streakMiniRiku").textContent="🔥"+(data.riku.streak||0);
+  }
+
+  function renderOverview(){
+    document.getElementById("ovHaru").textContent=countDone("haru");
+    document.getElementById("ovRiku").textContent=countDone("riku");
+    document.getElementById("ovStreakHaru").textContent=data.haru.streak||0;
+    document.getElementById("ovStreakRiku").textContent=data.riku.streak||0;
+    document.getElementById("ovWeekHaru").textContent=perfectWeek("haru");
+    document.getElementById("ovWeekRiku").textContent=perfectWeek("riku");
+  }
+
+  function renderStreakGrid(){
+    streakGrid.innerHTML="";var s=S(),tk=todayKey(),d=new Date(),day=(d.getDay()+6)%7,
+        mon=new Date(d);mon.setDate(d.getDate()-day);
+    for(var i=0;i<7;i++){var cur=new Date(mon);cur.setDate(mon.getDate()+i);
+      var key=cur.getFullYear()+"-"+(cur.getMonth()+1)+"-"+cur.getDate(),rec=s.days[key],
+          el=document.createElement("div");el.className="day";
+      if(rec&&rec.complete)el.classList.add("done");
+      if(key===tk)el.classList.add("today");
+      el.innerHTML='<span class="dn">'+DAY_NAMES[cur.getDay()]+'</span><span class="st">'+((rec&&rec.complete)?"⚽":"·")+'</span>';
+      streakGrid.appendChild(el);}
+  }
+
+  function render(justChecked){
+    applyAccent();
+    var s=S(),tk=todayKey(),today=s.days[tk];
+    missions.forEach(function(m){var k=m.getAttribute("data-key");
+      m.classList.toggle("done",!!today.tasks[k]);});
+    var done=countDone(current),pct=Math.round(done/TOTAL*100);
+    fill.style.width=pct+"%";meterLbl.textContent=done+" / "+TOTAL;scoreNum.textContent=done;
+
+    var was=today.complete; today.complete=(done===TOTAL);
+    if(today.complete&&!was&&s.lastComplete!==tk){
+      var y=new Date();y.setDate(y.getDate()-1);
+      var yk=y.getFullYear()+"-"+(y.getMonth()+1)+"-"+y.getDate();
+      if(s.days[yk]&&s.days[yk].complete)s.streak=(s.streak||0)+1; else s.streak=1;
+      s.lastComplete=tk;
+    }
+    streakNum.textContent=s.streak||0;
+    var pw=perfectWeek(current);weekStamps.textContent=pw;
+    passBadge.classList.toggle("show",pw>=WEEKLY_TARGET);
+
+    renderStreakGrid();renderSwitch();renderOverview();
+    saveP(current,s);
+
+    if(today.complete&&!was&&justChecked){ showGoal(); showToast("🏆 全ミッション達成！MISSION COMPLETE!"); }
+  }
+
+  /* ===== events ===== */
+  missions.forEach(function(m){m.addEventListener("click",function(){
+    var k=m.getAttribute("data-key"),t=todayRec().tasks,nd=!t[k];t[k]=nd;
+    if(nd)showToast("⚽ ナイス！スタンプGET!");
+    render(true);
+  });});
+
+  document.querySelectorAll(".pcard").forEach(function(b){b.addEventListener("click",function(){
+    current=b.getAttribute("data-player");localStorage.setItem("smp_current",current);
+    renderHero();render(false);
+  });});
+
+  document.getElementById("resetBtn").addEventListener("click",function(){
+    if(!confirm(PLAYERS[current].name+" の今日のチェックをリセットする？\n（連続記録・スタンプは残ります）"))return;
+    var t=todayRec();t.tasks={};t.complete=false;render(false);
+    showToast("🌙 リセット完了！明日もキックオフ!");
+  });
+  document.getElementById("printBtn").addEventListener("click",function(){window.print();});
+  document.getElementById("clearBtn").addEventListener("click",function(){
+    if(!confirm(PLAYERS[current].name+" の記録をすべて消去します。よろしいですか？"))return;
+    localStorage.removeItem(storeKey(current));data[current]=loadP(current);render(false);
+    showToast("記録を消去しました");
+  });
+
+  /* ===== init ===== */
+  (function(){var d=new Date(),s=d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()+" ("+DAY_NAMES[d.getDay()]+")";
+    document.getElementById("dateLabel").textContent=s;document.getElementById("dateTag").textContent=s;})();
+  buildSpeedLines(); renderHero(); render(false);
+})();
+</script>
+</body>
+</html>
